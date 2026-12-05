@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The app's entire colour palette: navy, white, and greys only (per the
-/// Okta-styled mockup — no other hues appear anywhere in the login screen).
+/// The app's colour palette: navy, white, and greys (per the Okta-styled
+/// mockup — no other hues appear anywhere in the login screen), plus the one
+/// green accent the Landing Screen mockup uses for its "Authenticated via
+/// Okta" check mark.
 extension Color {
     /// Primary navy brand colour — logo, headings, buttons. `#16223C`.
     static let acmeNavy = Color(red: 0x16 / 255.0, green: 0x22 / 255.0, blue: 0x3C / 255.0)
@@ -17,4 +19,9 @@ extension Color {
 
     /// Muted grey used for subtitles and footer text.
     static let acmeMutedText = Color(red: 0x6D / 255.0, green: 0x72 / 255.0, blue: 0x7F / 255.0)
+
+    /// Green check-mark accent on the Landing Screen's "Authenticated via
+    /// Okta" badge — the only non navy/white/grey hue in the app, and the
+    /// colour the Landing Screen mockup draws that shield in. `#3FBF7E`.
+    static let acmeVerified = Color(red: 0x3F / 255.0, green: 0xBF / 255.0, blue: 0x7E / 255.0)
 }

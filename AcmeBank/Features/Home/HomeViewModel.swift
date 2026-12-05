@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Drives `HomeView` (PR 2). Owns the `/api/home` fetch state machine and
+/// Drives `HomeView`. Owns the `/api/home` fetch state machine and
 /// every formatting decision (currency sign, date string, initials,
 /// account-type label, tile colour) so the view can stay a thin, purely
 /// declarative projection of `state` \u2014 none of this logic lives in SwiftUI
@@ -51,11 +51,23 @@ final class HomeViewModel: ObservableObject {
             // existing session-driven routing (established by the Login
             // Screen story) falls back to `LoginView` on its own once
             // `sessionStore.session` becomes nil.
+            //
+            // A terminal state is still published first: `HomeView` observes
+            // `state`, and leaving it on `.loading` would show a spinner for
+            // the frame between the 401 and `RootView` swapping in the login
+            // screen (and forever, if routing ever stops being automatic).
+            state = .error(Self.expiredSessionMessage)
             sessionStore.signOut()
         } catch {
             state = .error("Unable to load your accounts.")
         }
     }
+
+    // MARK: - Messages
+
+    /// Shown (briefly) when the server rejects the session token. The sign-out
+    /// that accompanies it is what actually returns the user to `LoginView`.
+    static let expiredSessionMessage = "Your session has expired. Please sign in again."
 
     // MARK: - Formatting
 
@@ -109,6 +121,42 @@ final class HomeViewModel: ObservableObject {
     /// `Transaction.postedDate` formatted for display, e.g. "May 20, 2024".
     func formattedDate(_ date: Date) -> String {
         Self.displayDateFormatter.string(from: date)
+    }
+
+    /// The customer's display name for the signed-in card, e.g.
+    /// "Bankuser One".
+    func fullName(for customer: Customer) -> String {
+        "\(customer.firstName) \(customer.lastName)"
+    }
+
+    /// The signed-in card's verification line, e.g.
+    /// "Authenticated via Okta · Customer cust-1002".
+    func authenticationSummary(for customer: Customer) -> String {
+        "Authenticated via \(customer.authProvider) \u{00B7} Customer \(customer.customerId)"
+    }
+
+    /// The grey line under an account's name, e.g.
+    /// "Chequing · •••• 3310".
+    func accountSubtitle(for account: Account) -> String {
+        "\(accountTypeLabel(account.type)) \u{00B7} \u{2022}\u{2022}\u{2022}\u{2022} \(account.maskedNumber)"
+    }
+
+    /// The small grey line under an account's balance: the available balance
+    /// for a credit card (where it differs from the amount owed), and the
+    /// currency code for every other account type.
+    func balanceFootnote(for account: Account) -> String {
+        switch account.type {
+        case .credit:
+            return formattedAvailable(account.availableBalance)
+        case .chequing, .savings, .investment:
+            return account.currencyCode
+        }
+    }
+
+    /// The letter shown in a transaction row's avatar circle, e.g.
+    /// "Toronto Hydro" -> "T".
+    func transactionInitial(_ description: String) -> String {
+        description.first.map { String($0).uppercased() } ?? ""
     }
 
     /// First letter of `firstName` + first letter of `lastName`, uppercased,

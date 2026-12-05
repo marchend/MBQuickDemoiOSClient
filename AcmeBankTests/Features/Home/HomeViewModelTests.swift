@@ -82,6 +82,51 @@ final class HomeViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.accountTypeLabel(.investment), "Investment")
     }
 
+    // MARK: - Formatting consumed by `HomeView`
+
+    func test_accountSubtitle_combinesTypeLabelAndMaskedNumber() throws {
+        let viewModel = Self.makeViewModel()
+        let account = try Self.fixtureAccount(id: "acct-11")
+
+        XCTAssertEqual(
+            viewModel.accountSubtitle(for: account),
+            "Chequing \u{00B7} \u{2022}\u{2022}\u{2022}\u{2022} 3310"
+        )
+    }
+
+    /// Only a credit card shows the available-balance line; every other
+    /// account type shows its currency code, as in the mockup.
+    func test_balanceFootnote_showsAvailableForCreditAndCurrencyOtherwise() throws {
+        let viewModel = Self.makeViewModel()
+
+        XCTAssertEqual(
+            viewModel.balanceFootnote(for: try Self.fixtureAccount(id: "acct-13")),
+            "$4,756.90 available"
+        )
+        XCTAssertEqual(
+            viewModel.balanceFootnote(for: try Self.fixtureAccount(id: "acct-11")),
+            "USD"
+        )
+    }
+
+    func test_fullNameAndAuthenticationSummary() throws {
+        let viewModel = Self.makeViewModel()
+        let customer = try Self.makeFixtureResponse().customer
+
+        XCTAssertEqual(viewModel.fullName(for: customer), "Bankuser One")
+        XCTAssertEqual(
+            viewModel.authenticationSummary(for: customer),
+            "Authenticated via Okta \u{00B7} Customer cust-1002"
+        )
+    }
+
+    func test_transactionInitial_isTheUppercasedFirstLetter() {
+        let viewModel = Self.makeViewModel()
+
+        XCTAssertEqual(viewModel.transactionInitial("Toronto Hydro"), "T")
+        XCTAssertEqual(viewModel.transactionInitial(""), "")
+    }
+
     // MARK: - 401 handling
 
     func test_unauthorizedResponseClearsSession() async {
@@ -92,6 +137,18 @@ final class HomeViewModelTests: XCTestCase {
         await viewModel.load()
 
         XCTAssertNil(sessionStore.session, "a 401 must clear the session")
+    }
+
+    /// `HomeView` renders `state` directly, so a 401 must leave a terminal
+    /// state behind rather than an indefinite `.loading` spinner.
+    func test_unauthorizedResponseEndsInATerminalState() async {
+        let service = MockHomeService(result: .failure(HomeServiceError.unauthorized))
+        let sessionStore = SessionStore(session: Self.makeSession())
+        let viewModel = HomeViewModel(homeService: service, sessionStore: sessionStore)
+
+        await viewModel.load()
+
+        XCTAssertEqual(viewModel.state, .error(HomeViewModel.expiredSessionMessage))
     }
 
     // MARK: - Error + Retry
@@ -131,6 +188,19 @@ final class HomeViewModelTests: XCTestCase {
     /// `yyyy-MM-dd` date-decoding strategy rather than inventing its own.
     private static func makeFixtureResponse() throws -> HomeResponse {
         try JSONDecoder.mockBackend.decode(HomeResponse.self, from: Data(fixtureJSON.utf8))
+    }
+
+    private static func fixtureAccount(
+        id: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws -> Account {
+        try XCTUnwrap(
+            makeFixtureResponse().accounts.first { $0.accountId == id },
+            "fixture has no account \(id)",
+            file: file,
+            line: line
+        )
     }
 
     private static let fixtureJSON = """

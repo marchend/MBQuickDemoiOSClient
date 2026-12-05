@@ -28,11 +28,14 @@ demo credentials: `bankuser.one@acmebank.com` / `Password123`.
 - `AcmeBank/Networking` — `APIClient` (URLSession/async-await), `AuthService`,
   and `HomeService` (`GET /api/home`).
 - `AcmeBank/DesignSystem` — shared colours and vector shapes (hexagon logo,
-  Okta mark) — navy/white/grey only, no image assets.
+  Okta mark) — navy/white/grey, plus the single green accent on the Landing
+  Screen's "Authenticated via Okta" badge; no image assets.
 - `AcmeBank/Features/Login` — the login screen (`LoginView` + `LoginViewModel`).
-- `AcmeBank/Features/Home` — the Landing Screen's `HomeViewModel` (fetch
-  state machine + all display formatting). The `HomeView` UI itself is a
-  later PR; today `RootView` still shows the signed-in placeholder.
+- `AcmeBank/Features/Home` — the Landing Screen (`HomeView` +
+  `HomeViewModel`): brand bar, welcome header, signed-in customer card,
+  accounts, recent transactions, and the Log out bar, driven by the view
+  model's fetch state machine (`.loading` → centred `ProgressView`,
+  `.error` → message + `Retry`). `RootView` shows it to any signed-in user.
 - `Generated/acme-mock-backend-home-v1` — openapi-generator models for the
   `/api/home` contract (`HomeResponse`, `Customer`, `Account`, `Transaction`).
   Decoded directly off the wire — never hand-rolled — via
@@ -48,6 +51,6 @@ demo credentials: `bankuser.one@acmebank.com` / `Password123`.
   retry) against a stubbed `HomeServiceProtocol`.
 
 Real Okta/OIDC auth and Keychain-backed session persistence remain out of
-scope. The Landing Screen's data layer (this PR) is done; its SwiftUI
-screen is a later PR — until it ships, `RootView` still shows a placeholder
-"Signed in as `<firstName>`" view after login.
+scope. The Landing Screen (data layer + SwiftUI screen) ships here, so a
+successful login lands straight on `HomeView`; the signed-in placeholder it
+replaced is gone.

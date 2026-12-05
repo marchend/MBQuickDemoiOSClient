@@ -20,11 +20,10 @@ protocol HomeServiceProtocol {
 /// Live implementation of `HomeServiceProtocol`, backed by `APIClient`.
 ///
 /// The bearer token is captured at construction time rather than threaded
-/// through `fetchHome()`: the composition root (`RootView`, wired in PR 2)
-/// already has the current `Session` in hand whenever it builds a
-/// `HomeService` for a signed-in `HomeView`, so there is no need for this
-/// service to depend on `SessionStore` itself \u2014 it stays a pure, narrow
-/// networking wrapper.
+/// through `fetchHome()`: the composition root (`RootView`) already has the
+/// current `Session` in hand when it builds a `HomeService` for the
+/// signed-in `HomeView`, so there is no need for this service to depend on
+/// `SessionStore` itself — it stays a pure, narrow networking wrapper.
 struct LiveHomeService: HomeServiceProtocol {
     private let apiClient: APIClient
     private let token: String
