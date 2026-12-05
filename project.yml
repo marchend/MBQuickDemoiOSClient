@@ -23,13 +23,17 @@ targets:
       - path: AcmeBank
         excludes:
           - "Info.plist"
-      # Contract types: `Generated/acme-mock-backend-login-v1/` is NOT
-      # committed at this head (confirmed — the path does not exist in the
-      # worktree), so it is deliberately not listed: `xcodegen generate`
-      # hard-fails on a missing source path and would break the build for
-      # everyone. When the generated tree lands, wire it in here so the app
-      # target compiles it and `AuthService` can drop its hand-written DTOs:
-      #   - path: Generated/acme-mock-backend-login-v1
+      # Contract types. The published spec
+      # (`contracts/acme-mock-backend-home-v1.openapi.yaml`) is a single
+      # document covering both `/api/home` and `/api/login`, so the one
+      # bundle below supplies the login payload models too and `AuthService`
+      # has no hand-written DTOs left. `Generated/acme-mock-backend-login-v1/`
+      # is NOT committed and is deliberately not listed (`xcodegen generate`
+      # hard-fails on a missing source path). If that bundle is ever
+      # published, do NOT simply add it here: it re-declares
+      # `LoginRequest`/`LoginResponse` and would break the build with
+      # duplicate symbols -- see the contract-boundary note in
+      # `AcmeBank/Networking/AuthService.swift`.
       # Contract types consumed by the Landing Screen (MBQUIC-4): generated
       # from `acme-mock-backend-home-v1`. Only the `Models/` subtree is
       # referenced here -- the committed bundle contains just the model
