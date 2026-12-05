@@ -1,0 +1,7 @@
+OpenAPIClient/Classes/OpenAPIs/Models/Account.swift
+OpenAPIClient/Classes/OpenAPIs/Models/Customer.swift
+OpenAPIClient/Classes/OpenAPIs/Models/HomeResponse.swift
+OpenAPIClient/Classes/OpenAPIs/Models/LoginRequest.swift
+OpenAPIClient/Classes/OpenAPIs/Models/LoginResponse.swift
+OpenAPIClient/Classes/OpenAPIs/Models/ModelErrorResponse.swift
+OpenAPIClient/Classes/OpenAPIs/Models/Transaction.swift

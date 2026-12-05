@@ -25,17 +25,29 @@ demo credentials: `bankuser.one@acmebank.com` / `Password123`.
 ## Project layout
 
 - `AcmeBank/App` — `@main` entry point, root view, in-memory session store.
-- `AcmeBank/Networking` — `APIClient` (URLSession/async-await) and `AuthService`.
+- `AcmeBank/Networking` — `APIClient` (URLSession/async-await), `AuthService`,
+  and `HomeService` (`GET /api/home`).
 - `AcmeBank/DesignSystem` — shared colours and vector shapes (hexagon logo,
   Okta mark) — navy/white/grey only, no image assets.
 - `AcmeBank/Features/Login` — the login screen (`LoginView` + `LoginViewModel`).
+- `AcmeBank/Features/Home` — the Landing Screen's `HomeViewModel` (fetch
+  state machine + all display formatting). The `HomeView` UI itself is a
+  later PR; today `RootView` still shows the signed-in placeholder.
+- `Generated/acme-mock-backend-home-v1` — openapi-generator models for the
+  `/api/home` contract (`HomeResponse`, `Customer`, `Account`, `Transaction`).
+  Decoded directly off the wire — never hand-rolled — via
+  `JSONDecoder.mockBackend` (`AcmeBank/Networking/APIClient.swift`), which
+  parses `postedDate`'s bare `yyyy-MM-dd` wire format into the generated
+  `Transaction.postedDate: Date` field.
 - `AcmeBankTests` — XCTest unit tests (no XCUITest yet):
   `LoginViewModelTests` (error mapping, loading state, re-entrancy guard,
   session hand-off) against a stubbed `AuthServiceProtocol`;
   `AuthServiceTests` (401/500 mapping and payload decode through the real
   `APIClient` path, with a `URLProtocol` stub in place of the network);
-  `SessionStoreTests`.
+  `SessionStoreTests`; `HomeViewModelTests` (decode + formatting + 401 +
+  retry) against a stubbed `HomeServiceProtocol`.
 
-Real Okta/OIDC auth, Keychain-backed session persistence, and the post-login
-Landing Screen are out of scope for the login screen story — a placeholder
-"Signed in as `<firstName>`" view stands in until the Landing Screen ships.
+Real Okta/OIDC auth and Keychain-backed session persistence remain out of
+scope. The Landing Screen's data layer (this PR) is done; its SwiftUI
+screen is a later PR — until it ships, `RootView` still shows a placeholder
+"Signed in as `<firstName>`" view after login.

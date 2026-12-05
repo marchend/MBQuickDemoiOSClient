@@ -30,6 +30,14 @@ targets:
       # everyone. When the generated tree lands, wire it in here so the app
       # target compiles it and `AuthService` can drop its hand-written DTOs:
       #   - path: Generated/acme-mock-backend-login-v1
+      # Contract types consumed by the Landing Screen (MBQUIC-4): generated
+      # from `acme-mock-backend-home-v1`. Only the `Models/` subtree is
+      # referenced here -- the committed bundle contains just the model
+      # structs (see `.contractgen.json`), not the full generator runtime, so
+      # pointing at the whole `Generated/acme-mock-backend-home-v1` directory
+      # would also pull in non-source metadata files (.contractgen.json,
+      # .openapi-generator/).
+      - path: Generated/acme-mock-backend-home-v1/OpenAPIClient/Classes/OpenAPIs/Models
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
