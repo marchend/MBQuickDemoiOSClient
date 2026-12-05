@@ -56,3 +56,25 @@ Real Okta/OIDC auth and Keychain-backed session persistence remain out of
 scope. The Landing Screen (data layer + SwiftUI screen) ships here, so a
 successful login lands straight on `HomeView`; the signed-in placeholder it
 replaced is gone.
+
+## Troubleshooting
+
+**Symptom:** Xcode fails to build with an error like `Build input file
+cannot be found: .../AcmeBank/App/SignedInPlaceholderView.swift` (or a
+similar phantom-file reference) after pulling new commits, even though no
+such file exists in the repo.
+
+**Cause:** `AcmeBank.xcodeproj` is generated locally by XcodeGen from
+`project.yml` and is gitignored (not checked into source control). A
+locally cached `.xcodeproj` (or stale DerivedData) can still reference
+files from a previous checkout state — e.g. an early placeholder view that
+was later renamed or removed — that no longer exist on disk.
+
+**Fix:**
+
+1. Close Xcode.
+2. Delete the local project: `rm -rf AcmeBank.xcodeproj`.
+3. Delete DerivedData for the project:
+   `rm -rf ~/Library/Developer/Xcode/DerivedData/AcmeBank-*`.
+4. Re-run `xcodegen generate` to regenerate the project from `project.yml`.
+5. Reopen `AcmeBank.xcodeproj` and rebuild.
