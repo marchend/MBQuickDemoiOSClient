@@ -56,3 +56,44 @@ Real Okta/OIDC auth and Keychain-backed session persistence remain out of
 scope. The Landing Screen (data layer + SwiftUI screen) ships here, so a
 successful login lands straight on `HomeView`; the signed-in placeholder it
 replaced is gone.
+
+## Troubleshooting
+
+**Symptom:** Xcode fails to build with an error like `Build input file
+cannot be found: .../AcmeBank/App/SignedInPlaceholderView.swift` (or a
+similar phantom-file reference) after pulling new commits, even though no
+such file exists in the repo.
+
+**Cause:** `AcmeBank.xcodeproj` is generated locally by XcodeGen from
+`project.yml` and is gitignored (not checked into source control). A
+locally cached `.xcodeproj` (or stale DerivedData) can still reference
+files from a previous checkout state — e.g. an early placeholder view that
+was later renamed or removed — that no longer exist on disk.
+
+**Fix:** re-run `xcodegen generate`. `project.yml` declares its sources by
+*directory* (`- path: AcmeBank`), not as an explicit file list, so
+regenerating rebuilds the file list from what is actually on disk and the
+phantom reference goes away on its own. Make that the habit: re-run
+`xcodegen generate` after any file add, rename or removal.
+
+1. Close Xcode.
+2. Run `xcodegen generate` to regenerate the project from `project.yml`.
+3. Reopen `AcmeBank.xcodeproj` and rebuild.
+
+**If the error persists,** clear the cached artifacts as well
+(belt-and-braces — rarely needed, since step 2 above is what actually
+resolves the stale file list):
+
+1. Close Xcode.
+2. Delete the local project: `rm -rf AcmeBank.xcodeproj`.
+3. Delete DerivedData for the project:
+   `rm -rf ~/Library/Developer/Xcode/DerivedData/AcmeBank-<hash>`.
+   The `AcmeBank-` prefix is followed by a per-project hash, so check what
+   the glob would match before pasting a wildcard — on a machine with more
+   than one Acme project,
+   `ls -d ~/Library/Developer/Xcode/DerivedData/AcmeBank-*` can list
+   directories belonging to other projects. Wiping all of DerivedData
+   (`rm -rf ~/Library/Developer/Xcode/DerivedData`) is also safe: it is
+   purely a build cache and Xcode rebuilds it, at the cost of a slower
+   next build for every project.
+4. Re-run `xcodegen generate` and reopen `AcmeBank.xcodeproj`.
