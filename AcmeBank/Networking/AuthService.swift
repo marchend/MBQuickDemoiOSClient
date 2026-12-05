@@ -24,38 +24,38 @@ protocol AuthServiceProtocol {
 
 // MARK: - Wire DTOs
 //
-// CONTRACT GAP (raised in PR #1 review, MBQUIC-7): these two types are
-// hand-written stand-ins for the `acme-mock-backend-login-v1` payloads, and
-// `LoginResponse` is what `APIClient.post` actually decodes at runtime.
+// `LoginRequest` / `LoginResponse` are the generated OpenAPI models from
+// `Generated/acme-mock-backend-home-v1/.../Models/`, which match the
+// published `acme-mock-backend` login contract (`{ "username", "password" }`
+// request, `{ "token", "customerId", "firstName" }` response). Decoding
+// straight into the generated types means a contract change (renamed key,
+// newly nullable field, added enum case) is caught by the codegen
+// conformance gate instead of silently drifting.
 //
-// They are NOT generated, and they are NOT checked against the published
-// contract: the generated tree `Generated/acme-mock-backend-login-v1/` does
-// not exist at this head (confirmed by searching the whole worktree — the
-// string `acme-mock-backend-login-v1` appears nowhere but in this comment),
-// so there is no symbol to import and nothing for the codegen conformance
-// gate to bind to. Until that tree is committed and added to the app target
-// in `project.yml`, a contract change (renamed key, newly nullable field,
-// added enum case) will NOT fail the build.
+// CONTRACT BOUNDARY (raised in PR #3 review): the published spec we generate
+// from, `contracts/acme-mock-backend-home-v1.openapi.yaml`, is ONE document
+// that describes BOTH boundaries -- `/api/home` ("Contract:
+// acme-mock-backend-home-v1") and `/api/login` ("Contract:
+// acme-mock-backend-login-v1") -- and the generator emitted one bundle,
+// named for the home contract, containing both schema sets. The login types
+// therefore live under a `-home-v1` path. Two consequences, recorded here so
+// the next reader does not have to rediscover them:
 //
-// Interim guard: `AuthServiceTests` drives the real decode path through
-// `APIClient` with the documented payload, so an accidental rename on OUR
-// side fails the suite. That is a regression test, not a conformance test —
-// it cannot catch the backend moving first. Replace both types with the
-// generated ones as soon as the tree lands.
-
-/// Request body for `POST /api/login`: `{ "username", "password" }`.
-private struct LoginRequest: Encodable {
-    let username: String
-    let password: String
-}
-
-/// Success response body for `POST /api/login`:
-/// `{ "token", "customerId", "firstName" }`.
-private struct LoginResponse: Decodable {
-    let token: String
-    let customerId: String
-    let firstName: String
-}
+//  1. `.contractgen.json` holds a single `specSha` for that one document, so
+//     a change to EITHER boundary bumps it and the conformance gate cannot
+//     say which one moved. Treat a specSha bump as "re-check both".
+//  2. If `Generated/acme-mock-backend-login-v1/` is ever published as its own
+//     bundle, it will emit `public struct LoginRequest`/`LoginResponse` into
+//     this same module -> duplicate symbols. The fix at that point is to
+//     consume the login types from the login bundle and stop compiling the
+//     home bundle's copies (the two bundles must not both be listed in
+//     `project.yml`), which is why this file does not alias or re-export
+//     them.
+//
+// Renaming to match reality is a publisher-side decision: `Generated/` is
+// agent-immutable here, and renaming only the spec file would leave the spec
+// name disagreeing with the generated tree it produced. Splitting the
+// document (or renaming both together) belongs with the contract owner.
 
 /// Live implementation of `AuthServiceProtocol`, backed by `APIClient`.
 struct AuthService: AuthServiceProtocol {

@@ -25,17 +25,34 @@ demo credentials: `bankuser.one@acmebank.com` / `Password123`.
 ## Project layout
 
 - `AcmeBank/App` — `@main` entry point, root view, in-memory session store.
-- `AcmeBank/Networking` — `APIClient` (URLSession/async-await) and `AuthService`.
+- `AcmeBank/Networking` — `APIClient` (URLSession/async-await), `AuthService`,
+  and `HomeService` (`GET /api/home`).
 - `AcmeBank/DesignSystem` — shared colours and vector shapes (hexagon logo,
-  Okta mark) — navy/white/grey only, no image assets.
+  Okta mark) — navy/white/grey, plus the single green accent on the Landing
+  Screen's "Authenticated via Okta" badge; no image assets.
 - `AcmeBank/Features/Login` — the login screen (`LoginView` + `LoginViewModel`).
+- `AcmeBank/Features/Home` — the Landing Screen (`HomeView` +
+  `HomeViewModel`): brand bar, welcome header, signed-in customer card,
+  accounts, recent transactions, and the Log out bar, driven by the view
+  model's fetch state machine (`.loading` → centred `ProgressView`,
+  `.error` → message + `Retry`). `RootView` shows it to any signed-in user.
+- `Generated/acme-mock-backend-home-v1` — openapi-generator models for the
+  `/api/home` contract (`HomeResponse`, `Customer`, `Account`, `Transaction`).
+  Decoded directly off the wire — never hand-rolled — via
+  `JSONDecoder.mockBackend` (`AcmeBank/Networking/APIClient.swift`), which
+  parses `postedDate`'s bare `yyyy-MM-dd` wire format into the generated
+  `Transaction.postedDate: Date` field.
 - `AcmeBankTests` — XCTest unit tests (no XCUITest yet):
   `LoginViewModelTests` (error mapping, loading state, re-entrancy guard,
   session hand-off) against a stubbed `AuthServiceProtocol`;
-  `AuthServiceTests` (401/500 mapping and payload decode through the real
-  `APIClient` path, with a `URLProtocol` stub in place of the network);
-  `SessionStoreTests`.
+  `AuthServiceTests` and `HomeServiceTests` (outgoing request shape —
+  including `/api/home`'s `Authorization: Bearer` header — plus 401/404/500
+  mapping and payload decode through the real `APIClient` path, with the
+  shared `Support/StubURLProtocol` in place of the network);
+  `SessionStoreTests`; `HomeViewModelTests` (decode + formatting + 401 +
+  retry) against a stubbed `HomeServiceProtocol`.
 
-Real Okta/OIDC auth, Keychain-backed session persistence, and the post-login
-Landing Screen are out of scope for the login screen story — a placeholder
-"Signed in as `<firstName>`" view stands in until the Landing Screen ships.
+Real Okta/OIDC auth and Keychain-backed session persistence remain out of
+scope. The Landing Screen (data layer + SwiftUI screen) ships here, so a
+successful login lands straight on `HomeView`; the signed-in placeholder it
+replaced is gone.
