@@ -4,14 +4,13 @@ import XCTest
 /// Exercises `AuthService.login` through the real `APIClient` decode path
 /// (a `URLProtocol` stub replaces the network, nothing else is faked), so
 /// these cover both the status-code → `AuthError` mapping and the JSON keys
-/// the hand-written `LoginResponse` DTO actually reads.
+/// the generated `LoginResponse` model actually reads.
 ///
-/// Scope caveat, per the PR review: the payload below is the documented
-/// `POST /api/login` shape, NOT a fixture captured from the Mock Backend,
-/// and `Generated/acme-mock-backend-login-v1/` is not committed at this
-/// head. So this is a regression guard against *our* side drifting — it
-/// cannot detect the published contract moving first. It should be replaced
-/// by the generated types plus a captured fixture once that tree lands.
+/// `LoginRequest`/`LoginResponse` are now the generated types (from the
+/// `acme-mock-backend-home-v1` bundle, which carries both the home and login
+/// schemas — see the contract-boundary note in `AuthService.swift`), so a
+/// published-contract change is caught by the codegen conformance gate and
+/// these tests are the complementary guard against *our* side drifting.
 final class AuthServiceTests: XCTestCase {
 
     override func tearDown() {
@@ -81,9 +80,9 @@ final class AuthServiceTests: XCTestCase {
     // MARK: - Helpers
 
     private func makeAuthService() -> AuthService {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [StubURLProtocol.self]
-        return AuthService(apiClient: APIClient(session: URLSession(configuration: configuration)))
+        AuthService(
+            apiClient: APIClient(session: URLSession(configuration: .stubbed))
+        )
     }
 
     private func assertLoginThrows(
@@ -100,72 +99,6 @@ final class AuthServiceTests: XCTestCase {
     }
 }
 
-/// Answers every request from a canned `(statusCode, body)` pair so the
-/// networking stack can be exercised without a server.
-private final class StubURLProtocol: URLProtocol {
-    static var responder: ((URLRequest) -> (Int, Data))?
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        guard
-            let responder = StubURLProtocol.responder,
-            let url = request.url
-        else {
-            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-            return
-        }
-
-        let (statusCode, body) = responder(request)
-        guard let response = HTTPURLResponse(
-            url: url,
-            statusCode: statusCode,
-            httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
-        ) else {
-            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-            return
-        }
-
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: body)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-
-    override func stopLoading() {}
-}
-
-private extension URLRequest {
-    /// `URLProtocol` strips `httpBody` for stream-backed requests, so fall
-    /// back to draining `httpBodyStream`.
-    var bodyData: Data? {
-        if let httpBody {
-            return httpBody
-        }
-        guard let stream = httpBodyStream else { return nil }
-
-        stream.open()
-        defer { stream.close() }
-
-        var data = Data()
-        let bufferSize = 1024
-        var buffer = [UInt8](repeating: 0, count: bufferSize)
-        while stream.hasBytesAvailable {
-            let read = stream.read(&buffer, maxLength: bufferSize)
-            if read <= 0 { break }
-            data.append(buffer, count: read)
-        }
-        return data
-    }
-}
-
-/// Mutable capture box for values written from the stub's closure.
-private final class UncheckedBox<Value> {
-    var value: Value
-
-    init(_ value: Value) {
-        self.value = value
-    }
-}
+// `StubURLProtocol`, `URLSessionConfiguration.stubbed`, `URLRequest.bodyData`
+// and `UncheckedBox` now live in `Support/StubURLProtocol.swift`, shared with
+// `HomeServiceTests`.

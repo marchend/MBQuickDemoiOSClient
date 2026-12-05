@@ -45,8 +45,10 @@ demo credentials: `bankuser.one@acmebank.com` / `Password123`.
 - `AcmeBankTests` — XCTest unit tests (no XCUITest yet):
   `LoginViewModelTests` (error mapping, loading state, re-entrancy guard,
   session hand-off) against a stubbed `AuthServiceProtocol`;
-  `AuthServiceTests` (401/500 mapping and payload decode through the real
-  `APIClient` path, with a `URLProtocol` stub in place of the network);
+  `AuthServiceTests` and `HomeServiceTests` (outgoing request shape —
+  including `/api/home`'s `Authorization: Bearer` header — plus 401/404/500
+  mapping and payload decode through the real `APIClient` path, with the
+  shared `Support/StubURLProtocol` in place of the network);
   `SessionStoreTests`; `HomeViewModelTests` (decode + formatting + 401 +
   retry) against a stubbed `HomeServiceProtocol`.
 
